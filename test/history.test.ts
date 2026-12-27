@@ -259,25 +259,52 @@ describe("compareWindows", () => {
 describe("pickBackfill", () => {
   const CUT = "2026-07-08";
   const dates = (xs: DaySnapshot[]) => xs.map((x) => x.date);
+  const stored = (...xs: DaySnapshot[]) => new Map(xs.map((x) => [x.date, x]));
 
   it("store vazio → grava tudo", () => {
     const snaps = [snap("2026-07-01", 1), snap("2026-07-09", 2)];
-    expect(pickBackfill(snaps, new Set(), CUT)).toEqual(snaps);
+    expect(pickBackfill(snaps, stored(), CUT)).toEqual(snaps);
   });
 
-  it("dia já gravado e anterior ao corte NÃO é regravado", () => {
+  it("dia já gravado, anterior ao corte e com a mesma conta NÃO é regravado", () => {
     const snaps = [snap("2026-07-01", 1), snap("2026-07-07", 2)];
-    expect(pickBackfill(snaps, new Set(["2026-07-01", "2026-07-07"]), CUT)).toEqual([]);
+    expect(pickBackfill(snaps, stored(...snaps), CUT)).toEqual([]);
+  });
+
+  it("ruído de ponto flutuante no custo não conta como diferença", () => {
+    const old = snap("2026-07-01", 100, { costUSD: 0.3 });
+    const now = snap("2026-07-01", 100, { costUSD: 0.1 + 0.2 });
+    expect(pickBackfill([now], stored(old), CUT)).toEqual([]);
+  });
+
+  it("mesmos tokens e custo diferente (tabela de preços nova) → corrige o custo, mantém as horas", () => {
+    const hours = new Array(24).fill(0);
+    hours[9] = 100;
+    const old = snap("2026-07-01", 100, { costUSD: 158.98, msgs: 7, hours });
+    // Fora das ~72h do byHour a varredura vem sem horas: não pode zerar as gravadas.
+    const now = snap("2026-07-01", 100, { costUSD: 98.18, msgs: 7 });
+    expect(pickBackfill([now], stored(old), CUT)).toEqual([{ ...old, costUSD: 98.18 }]);
+  });
+
+  it("dia gravado pela metade → completa tokens, custo e mensagens", () => {
+    const old = snap("2026-07-01", 100, { costUSD: 1, msgs: 3 });
+    const now = snap("2026-07-01", 250, { costUSD: 2.5, msgs: 8 });
+    expect(pickBackfill([now], stored(old), CUT)).toEqual([now]);
+  });
+
+  it("varredura com MENOS tokens (transcripts já apagados) → preserva o gravado", () => {
+    const old = snap("2026-07-01", 100, { costUSD: 9 });
+    const now = snap("2026-07-01", 40, { costUSD: 2 });
+    expect(pickBackfill([now], stored(old), CUT)).toEqual([]);
   });
 
   it("dia ausente e anterior ao corte é gravado", () => {
     const snaps = [snap("2026-07-01", 1), snap("2026-07-02", 2)];
-    expect(dates(pickBackfill(snaps, new Set(["2026-07-01"]), CUT))).toEqual(["2026-07-02"]);
+    expect(dates(pickBackfill(snaps, stored(snaps[0]), CUT))).toEqual(["2026-07-02"]);
   });
 
   it("do corte em diante regrava sempre, o próprio dia do corte incluído", () => {
     const snaps = [snap("2026-07-07", 1), snap("2026-07-08", 2), snap("2026-07-10", 3)];
-    const existing = new Set(["2026-07-07", "2026-07-08", "2026-07-10"]);
-    expect(dates(pickBackfill(snaps, existing, CUT))).toEqual(["2026-07-08", "2026-07-10"]);
+    expect(dates(pickBackfill(snaps, stored(...snaps), CUT))).toEqual(["2026-07-08", "2026-07-10"]);
   });
 });

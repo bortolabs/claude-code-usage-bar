@@ -247,11 +247,31 @@ describe("readTranscriptStats", () => {
     expect(s.bySubagent).toEqual([{ name: "Explore", calls: 1 }]);
   });
 
-  it("dedup é por arquivo: mesma chave em sessões distintas conta nas duas", () => {
-    writeSession("-Users-me-meu-projeto", "sessao-g1", turn({ ts: iso(0), id: "msg_s", requestId: "req_s" }));
-    writeSession("-Users-me-meu-projeto", "sessao-g2", turn({ ts: iso(0), id: "msg_s", requestId: "req_s" }));
+  // Retomar uma sessão pode copiar os turnos antigos, com os mesmos ids, para o
+  // .jsonl novo. O ccusage deduplica entre arquivos; contar nos dois inflava a conta.
+  it("turno copiado para outro arquivo conta uma vez, na primeira sessão", () => {
+    const content = [{ type: "tool_use", name: "mcp__supabase__execute_sql", input: {} }];
+    const copied = turn({ ts: iso(0), id: "msg_s", requestId: "req_s", content });
+    writeSession("-Users-me-meu-projeto", "sessao-g1", copied);
+    writeSession(
+      "-Users-me-meu-projeto",
+      "sessao-g2",
+      copied + turn({ ts: iso(1), id: "msg_n", requestId: "req_n" })
+    );
     const s = readTranscriptStats(WIN_START, WIN_END);
     expect(s.turns).toBe(2);
+    expect(s.totalTokens).toBe(7600);
+    expect(s.byMcpServer).toEqual([{ name: "supabase", calls: 1 }]);
+    expect(Object.fromEntries(s.bySession.map((x) => [x.session, x.messages]))).toEqual({
+      "sessao-g1": 1,
+      "sessao-g2": 1,
+    });
+  });
+
+  it("turnos sem ids em arquivos distintos contam nos dois", () => {
+    writeSession("-Users-me-meu-projeto", "sessao-h1", turn({ ts: iso(0) }));
+    writeSession("-Users-me-meu-projeto", "sessao-h2", turn({ ts: iso(0) }));
+    expect(readTranscriptStats(WIN_START, WIN_END).turns).toBe(2);
   });
 
   it("subagents/agent-*.jsonl rola pra sessão-mãe", () => {
@@ -422,6 +442,7 @@ describe("readTranscriptStatsAsync", () => {
       "-Users-me-outro-projeto",
       "sessao-b",
       turn({ ts: iso(5), cwd: "/Users/me/outro-projeto" }) +
+        snapshot(iso(0), "msg_1", "req_1", 900) + // cópia de um turno da sessao-a
         turn({ ts: iso(500), cwd: "/Users/me/outro-projeto" }) // fora da janela
     );
   }

@@ -32,9 +32,10 @@ export interface HistoryRecorderDeps {
 
 export interface HistoryRecorder {
   /**
-   * Varre `windowDays` dias e grava: dias ausentes do store + os dias recentes
-   * (sempre regravados). Janela curta (2) no tick de 15min; longa (90) na
-   * ativação, pra preencher o que ficou pra trás. Nunca rejeita.
+   * Varre `windowDays` dias e grava: dias ausentes do store, os dias recentes
+   * (sempre regravados) e os antigos com a conta errada (ver `pickBackfill`).
+   * Janela curta (2) no tick de 15min; longa (90) na ativação, pra preencher o
+   * que ficou pra trás. Nunca rejeita.
    */
   run(windowDays: number): Promise<void>;
   dispose(): void;
@@ -73,7 +74,7 @@ export function createHistoryRecorder(deps: HistoryRecorderDeps): HistoryRecorde
       if (!s || disposed || !deps.isEnabled()) {
         return;
       }
-      const existing = new Set(deps.store.readAll().map((d) => d.date));
+      const existing = new Map(deps.store.readAll().map((d) => [d.date, d]));
       const snaps = pickBackfill(
         snapshotsFromStats(s.byDay, s.byHour),
         existing,

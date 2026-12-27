@@ -8,7 +8,8 @@ import * as path from "path";
  * Formato: JSONL em `<globalStorage>/history.jsonl`, UMA linha por DIA:
  *   { date: "YYYY-MM-DD", tokens, costUSD, msgs, hours: number[24] }
  * `hours[h]` = tokens consumidos na hora local h. A linha do dia corrente é
- * REESCRITA a cada snapshot (upsert do dia); dias fechados ficam imutáveis.
+ * REESCRITA a cada snapshot (upsert do dia); dia fechado só muda se a conta gravada
+ * estava errada e os transcripts ainda existem (ver `pickBackfill`).
  * Escrita atômica (tmp + rename) — appends concorrentes de outra janela do
  * VS Code no máximo perdem um snapshot intermediário, nunca corrompem o todo.
  */

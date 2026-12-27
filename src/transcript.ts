@@ -222,10 +222,15 @@ function sessionTitleOf(file: string): string | null {
   return custom ?? ai;
 }
 
-/** Janela de contexto (tokens) por modelo. Haiku = 200k; demais 4.x = 1M. */
+/**
+ * Janela de contexto (tokens) por modelo: 1M, salvo o Haiku até a 4.5 (200k). A
+ * versão vem depois do nome a partir da 4 ("claude-haiku-5-5", "Haiku 5.5"); nos ids
+ * antigos vem antes ("claude-3-5-haiku-…") e cai no caso dos 200k.
+ */
 function contextWindowFor(model: string | null): number {
   if (model && /haiku/i.test(model)) {
-    return 200_000;
+    const major = model.match(/haiku[-\s](\d{1,2})\b/i);
+    return major && Number(major[1]) >= 5 ? 1_000_000 : 200_000;
   }
   return 1_000_000;
 }
@@ -262,7 +267,10 @@ export function prettyModel(id: string | null | undefined): string {
     return version(m, "Haiku");
   }
   if (m.includes("fable")) {
-    return "Fable";
+    return version(m, "Fable");
+  }
+  if (m.includes("mythos")) {
+    return version(m, "Mythos");
   }
   return id;
 }

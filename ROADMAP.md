@@ -85,6 +85,9 @@ Ideias de features para o Claude Code Usage & Status. Marcadas conforme o status
 | **Contexto da sessão certa (correção)** | Com vários chats no mesmo projeto, o card exibia o contexto de outra sessão (447k × 138k do `/context`). O anti-colisão de slug passa a conferir a `cwd` de **origem** (não a do último turno, que muda com `cd`), e o desempate é pelo `timestamp` do turno (metadados anexados a sessões ociosas mexem no `mtime`). O card mostra o nome da sessão; a leitura é pelo fim do arquivo | 0.43.2 |
 | **Tabela de preços v2 (correção)** | Com o `claude-opus-5-5` a atribuição local ficou 68–103% acima do ccusage: faixa genérica por família (`opus` = 5/25) e leitura de cache a 10% fixo do input. Agora há linha por versão (Opus 5.5, Sonnet 5.5/5, Haiku 5.5, Fable/Mythos 5.1), taxa de leitura **por modelo** e id normalizado. Bate com o ccusage na 4ª casa decimal em 40 dias reais | 0.43.3 |
 | **Backfill do histórico fora da thread** | A varredura de 90 dias, 15s após ativar, segurava o host por 630–670 ms. Virou uma varredura assíncrona (um arquivo por vez) em vez de duas síncronas; maior bloqueio de 27 ms. Guardas de gravação testadas em `history/recorder.ts` | 0.43.3 |
+| **Tabela de preços v3 (correção)** | Opus 5.6, Sonnet 5.6, Fable 5.2 e Mythos 5.2 com linha própria (caíam na faixa genérica: +74% no Opus 5.6, mais que o dobro no Fable 5.2). 28 dias reais sem divergência contra o ccusage. Junto: janela de 1M do Haiku 5.5 e versão no rótulo do Fable | 0.43.4 |
+| **Histórico que se corrige** | Dia antigo gravado com preço velho ou pela metade é refeito na varredura de 90 dias, se os transcripts ainda cobrem os mesmos tokens; as horas gravadas ficam | 0.43.4 |
+| **Dedup de turnos entre arquivos (correção)** | Sessão retomada copia turnos para outro `.jsonl`; a dedup deixou de ser por arquivo e passou a valer para a varredura toda, como no ccusage | 0.43.4 |
 
 ## 💡 Próximas ideias
 

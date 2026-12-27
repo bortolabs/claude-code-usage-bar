@@ -32,18 +32,39 @@ export function snapshotsFromStats(
   }));
 }
 
+/** Diferença de custo (USD) abaixo disto é ruído de ponto flutuante, não correção. */
+const COST_EPSILON = 1e-6;
+
 /**
  * Dos snapshots de uma varredura, os que vão pro store: dias AINDA ausentes
- * (backfill) e dias a partir de `overwriteFrom` ("YYYY-MM-DD"), que são sempre
- * regravados. Dia já gravado e anterior ao corte fica como está — numa janela
- * longa ele vem com `hours` parcial (o byHour só cobre ~72h) e estragaria o bom.
+ * (backfill), dias a partir de `overwriteFrom` ("YYYY-MM-DD"), que são sempre
+ * regravados, e dias antigos cuja conta gravada ficou errada — custo de uma tabela
+ * de preços velha, ou dia gravado pela metade.
+ *
+ * O dia antigo só é corrigido se a varredura viu PELO MENOS os tokens gravados: com
+ * menos, os transcripts já foram apagados em parte e o gravado é o melhor que há.
+ * As `hours` gravadas são mantidas — numa janela longa elas vêm parciais da
+ * varredura (o byHour só cobre ~72h) e estragariam as boas.
  */
 export function pickBackfill(
   snaps: DaySnapshot[],
-  existing: ReadonlySet<string>,
+  existing: ReadonlyMap<string, DaySnapshot>,
   overwriteFrom: string
 ): DaySnapshot[] {
-  return snaps.filter((d) => d.date >= overwriteFrom || !existing.has(d.date));
+  const out: DaySnapshot[] = [];
+  for (const d of snaps) {
+    const old = existing.get(d.date);
+    if (!old || d.date >= overwriteFrom) {
+      out.push(d);
+      continue;
+    }
+    const differs =
+      d.tokens !== old.tokens || Math.abs(d.costUSD - old.costUSD) > COST_EPSILON;
+    if (differs && d.tokens >= old.tokens) {
+      out.push({ ...d, hours: old.hours });
+    }
+  }
+  return out;
 }
 
 /** Dia da semana LOCAL (0=domingo) de uma data "YYYY-MM-DD". */

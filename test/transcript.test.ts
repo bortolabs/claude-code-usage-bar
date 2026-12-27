@@ -12,7 +12,7 @@ vi.mock("os", async (importOriginal) => {
   return { ...patched, default: patched };
 });
 
-import { contextFromUsage, projectSlug, readCurrentTurn } from "../src/transcript";
+import { contextFromUsage, prettyModel, projectSlug, readCurrentTurn } from "../src/transcript";
 
 const turnLine = (o: {
   cwd: string;
@@ -59,7 +59,17 @@ describe("contextFromUsage", () => {
     expect(r.pct).toBeCloseTo(14.25, 5);
   });
 
-  it("janela 200k p/ Haiku", () => {
+  it("janela 1M p/ Haiku 5.5, nas duas grafias", () => {
+    expect(contextFromUsage({ input_tokens: 50_000 }, "claude-haiku-5-5").window).toBe(1_000_000);
+    expect(contextFromUsage({ input_tokens: 50_000 }, "Haiku 5.5").window).toBe(1_000_000);
+  });
+
+  it("janela 200k p/ Haiku com a versão antes do nome ou só com data", () => {
+    expect(contextFromUsage({}, "claude-3-5-haiku-20241022").window).toBe(200_000);
+    expect(contextFromUsage({}, "claude-3-haiku-20240307").window).toBe(200_000);
+  });
+
+  it("janela 200k p/ Haiku 4.5", () => {
     const r = contextFromUsage({ input_tokens: 50_000 }, "claude-haiku-4-5");
     expect(r.window).toBe(200_000);
     expect(r.pct).toBeCloseTo(25, 5);
@@ -83,6 +93,24 @@ describe("contextFromUsage", () => {
   it("modelo desconhecido cai na janela padrão (1M)", () => {
     const r = contextFromUsage({ input_tokens: 10_000 }, null);
     expect(r.window).toBe(1_000_000);
+  });
+});
+
+describe("prettyModel", () => {
+  it("Fable e Mythos trazem a versão: 5.1 e 5.2 têm preços diferentes", () => {
+    expect(prettyModel("claude-fable-5-2")).toBe("Fable 5.2");
+    expect(prettyModel("claude-fable-5-1")).toBe("Fable 5.1");
+    expect(prettyModel("claude-mythos-5-2")).toBe("Mythos 5.2");
+    expect(prettyModel("Fable 5.2 (1M context)")).toBe("Fable 5.2");
+  });
+
+  it("sem versão menor fica só o nome da família", () => {
+    expect(prettyModel("claude-fable-5")).toBe("Fable");
+  });
+
+  it("os demais seguem iguais", () => {
+    expect(prettyModel("claude-opus-5-6")).toBe("Opus 5.6");
+    expect(prettyModel("claude-haiku-4-5-20251001")).toBe("Haiku 4.5");
   });
 });
 

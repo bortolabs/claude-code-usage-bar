@@ -242,6 +242,8 @@ class Accum {
   ctxInflatedTurns = 0;
   maxToolRunLength = 0;
   toolLoopName = "";
+  // Chaves (`turnKey`) já contadas em algum arquivo da varredura — ver processContent.
+  seenTurns = new Set<string>();
 
   add(map: Map<string, TokenCost>, key: string, tokens: number, cost: number) {
     const cur = map.get(key) ?? { tokens: 0, costUSD: 0 };
@@ -531,10 +533,13 @@ function turnKey(o: any): string | null {
  *
  * Fica valendo a ÚLTIMA ocorrência, que é a linha completa — ficar com a primeira
  * perderia os tokens de output. Os snapshots não são necessariamente contíguos (há
- * buracos de centenas de linhas), por isso a varredura em duas fases; e a dedup é
- * POR ARQUIVO porque duplicata não cruza arquivo (medido em 40k turnos/30d).
+ * buracos de centenas de linhas), por isso a varredura em duas fases.
  *
- * Como a linha superseded é descartada ANTES do dispatch, tudo que o `onLine` alimenta
+ * ENTRE ARQUIVOS: retomar uma sessão pode copiar turnos antigos, já completos, pro
+ * .jsonl novo. O ccusage conta uma vez só, então aqui também (`acc.seenTurns`): fica
+ * com o turno o PRIMEIRO arquivo na ordem estável do `collectWindowFiles`.
+ *
+ * Como a linha descartada sai ANTES do dispatch, tudo que o `onLine` alimenta
  * (totais, custo por modelo/projeto/branch/dia, contadores de MCP/subagente/skill e os
  * sinais de anomalia) é corrigido de uma vez, sem precisar desfazer acumulação.
  */
@@ -569,11 +574,15 @@ function processContent(
       lastIdx.set(k, turns.length - 1);
     }
   }
-  // Fase 2: despacha na ordem original, pulando snapshots superados.
+  // Fase 2: despacha na ordem original, pulando snapshots superados e turnos que
+  // outro arquivo já contou.
   for (let i = 0; i < turns.length; i++) {
     const k = keys[i];
-    if (k !== null && lastIdx.get(k) !== i) {
-      continue;
+    if (k !== null) {
+      if (lastIdx.get(k) !== i || acc.seenTurns.has(k)) {
+        continue;
+      }
+      acc.seenTurns.add(k);
     }
     onLine(
       acc,

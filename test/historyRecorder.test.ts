@@ -85,12 +85,12 @@ describe("createHistoryRecorder", () => {
     expect(end).toBe(NOW);
   });
 
-  it("preenche dias ausentes, regrava os recentes e preserva o antigo já gravado", async () => {
+  it("preenche dias ausentes, regrava os recentes e preserva o antigo que a varredura vê incompleto", async () => {
     store.upsert([stored("2026-07-01", 111), stored("2026-07-09", 5)], 365);
     const { recorder, onWritten } = setup({
       scan: async () =>
         scanned(
-          dayStat("2026-07-01", 999), // antigo e já gravado: fica como está
+          dayStat("2026-07-01", 50), // antigo, transcripts já apagados: fica como está
           dayStat("2026-07-02", 200), // antigo e ausente: entra
           dayStat("2026-07-09", 300), // recente: regrava
           dayStat("2026-07-10", 400)
@@ -106,10 +106,20 @@ describe("createHistoryRecorder", () => {
     expect(onWritten).toHaveBeenCalledTimes(1);
   });
 
+  it("dia antigo gravado com custo errado é corrigido no backfill", async () => {
+    store.upsert([{ ...stored("2026-07-01", 111), costUSD: 9 }], 365);
+    const { recorder, onWritten } = setup({
+      scan: async () => scanned(dayStat("2026-07-01", 111)),
+    });
+    await recorder.run(90);
+    expect(store.readAll().map((d) => d.costUSD)).toEqual([1.11]);
+    expect(onWritten).toHaveBeenCalledTimes(1);
+  });
+
   it("varredura sem nada a gravar não toca o store nem avisa", async () => {
     store.upsert([stored("2026-07-01", 111)], 365);
     const { recorder, onWritten } = setup({
-      scan: async () => scanned(dayStat("2026-07-01", 999)),
+      scan: async () => scanned(dayStat("2026-07-01", 111)),
     });
     await recorder.run(90);
     expect(tokensByDate()).toEqual({ "2026-07-01": 111 });

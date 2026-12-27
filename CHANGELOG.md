@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.43.4
+
+### 💵 Opus 5.6 e Fable 5.2 com o preço certo
+
+Os modelos novos ainda não estavam na tabela de preços local e eram cobrados pela
+faixa genérica da família. Nos cards "Por modelo", "Por projeto" e "Por branch", o
+**Opus 5.6** aparecia cerca de 74% acima do ccusage, e o **Fable 5.2**, com mais que
+o dobro do valor real. O total do topo, que vem do ccusage, sempre esteve certo.
+
+Opus 5.6, Sonnet 5.6, Fable 5.2 e Mythos 5.2 ganharam linha própria, e o rodapé dos
+cards passa a dizer **tabela v3 · 2026-12**. Conferido contra o ccusage em 28 dias de
+uso real, sem divergência em nenhum deles; Sonnet 5.6 e Mythos 5.2 não tiveram uso
+nesse período e seguem o preço publicado pela Anthropic.
+
+Continuam fora da conta o fast mode e o Haiku 5.5 com mais de 100 mil tokens de
+prompt. Nos dois o valor real é maior que o exibido.
+
+### 📅 O histórico corrige os dias gravados com a conta errada
+
+O histórico do dashboard guardava o custo de cada dia e, passados três dias, não
+mexia mais nele. Um dia calculado com a tabela antiga, ou gravado pela metade porque
+o VS Code foi fechado, ficava errado para sempre e distorcia "hoje vs média" e
+"semana vs anterior".
+
+Agora, ao abrir o VS Code, os dias dos últimos 90 são conferidos e corrigidos. Quando
+o Claude Code já apagou parte dos transcripts de um dia, o valor gravado é mantido.
+
+### 🔁 Turno copiado entre sessões conta uma vez só
+
+Retomar uma sessão pode copiar turnos antigos para o arquivo da sessão nova. Eles
+eram somados nas duas; agora contam uma vez, como no ccusage.
+
+### 🏷️ Haiku 5.5 e Fable no painel
+
+- O card **Contexto** usava uma janela de 200 mil tokens para o Haiku 5.5, que tem 1
+  milhão, e mostrava cinco vezes a porcentagem real.
+- O Fable aparece com a versão ("Fable 5.2"). Antes, todas as versões eram somadas
+  numa linha só, apesar de terem preços diferentes.
+
 ## 0.43.3
 
 ### 💵 O custo por modelo estava quase o dobro no Opus 5.5

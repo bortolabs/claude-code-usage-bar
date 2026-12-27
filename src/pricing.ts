@@ -7,28 +7,31 @@
  *
  * Preços conferidos com a skill `claude-api` E com a base que o ccusage consulta
  * (LiteLLM) — não hardcodar de memória:
+ *   Fable 5.2 / Mythos 5.2 ..... $8    in / $40   out · cache read $0,20
  *   Fable 5.1 / Mythos 5.1 ..... $10   in / $50   out · cache read $0,25
  *   Fable 5 / Mythos 5 ......... $10   in / $50   out
- *   Opus 5.5 ................... $4    in / $20   out · cache read $0,20
+ *   Opus 5.6 / 5.5 ............. $4    in / $20   out · cache read $0,20
  *   Opus 5 / 4.8 / 4.7 / 4.6 ... $5    in / $25   out
- *   Sonnet 5.5 ................. $2    in / $10   out · cache read $0,10
+ *   Sonnet 5.6 / 5.5 ........... $2    in / $10   out · cache read $0,10
  *   Sonnet 5 ................... $2    in / $10   out
  *   Sonnet 4.6 ................. $3    in / $15   out
  *   Haiku 5.5 .................. $0,10 in / $0,50 out
  *   Haiku 4.5 .................. $1    in / $5    out
  * Cache: escrita 1,25× o input (TTL 5min) ou 2× (TTL 1h), em todos os modelos.
- * Leitura: 0,1× o input, SALVO onde a linha acima traz valor próprio — a geração
- * 5.5 cobra menos pela leitura, então a taxa é por modelo, não um multiplicador só.
+ * Leitura: 0,1× o input, SALVO onde a linha acima traz valor próprio — os modelos
+ * mais novos cobram menos pela leitura, então a taxa é por modelo, não um
+ * multiplicador só.
  *
- * Onde as duas fontes divergem, vale a do ccusage (é contra ele que a soma tem que
- * bater): o cache read do Sonnet 5.5 é $0,20 na skill e $0,10 na base do ccusage.
+ * Se as duas fontes divergirem, vale a do ccusage: é contra ele que a soma tem que
+ * bater.
  *
  * NÃO modelado (sem turno real pra conferir contra o ccusage): o Haiku 5.5 acima de
- * 100K tokens de prompt (5× mais caro) e o fast mode do Opus 5/5.5 (2×).
+ * 100K tokens de prompt (5× mais caro) e o fast mode (2×) do Opus 5/5.5/5.6 e do
+ * Fable/Mythos 5.2.
  */
 
 /** Versão da tabela — exibida na UI ("tabela vX") e no export. Subir ao mudar preços. */
-export const pricingTableVersion = "2 · 2026-10";
+export const pricingTableVersion = "3 · 2026-12";
 
 export interface Rates {
   /** USD por 1M de tokens de input. */
@@ -50,12 +53,16 @@ const CACHE_READ_RATIO = 0.1;
  * cobra o preço errado (foi o que inflou o Opus 5.5 em ~80%).
  */
 const TABLE: { match: string; input: number; output: number; cacheRead?: number }[] = [
+  { match: "fable-5-2", input: 8, output: 40, cacheRead: 0.2 },
+  { match: "mythos-5-2", input: 8, output: 40, cacheRead: 0.2 },
   { match: "fable-5-1", input: 10, output: 50, cacheRead: 0.25 },
   { match: "mythos-5-1", input: 10, output: 50, cacheRead: 0.25 },
   { match: "fable", input: 10, output: 50 },
   { match: "mythos", input: 10, output: 50 },
+  { match: "opus-5-6", input: 4, output: 20, cacheRead: 0.2 },
   { match: "opus-5-5", input: 4, output: 20, cacheRead: 0.2 },
   { match: "opus", input: 5, output: 25 },
+  { match: "sonnet-5-6", input: 2, output: 10, cacheRead: 0.1 },
   { match: "sonnet-5-5", input: 2, output: 10, cacheRead: 0.1 },
   { match: "sonnet-5", input: 2, output: 10 },
   { match: "sonnet", input: 3, output: 15 },

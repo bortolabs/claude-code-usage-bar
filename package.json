@@ -2,7 +2,7 @@
   "name": "claude-code-usage-bar",
   "displayName": "Claude Code Usage & Status",
   "description": "%extension.description%",
-  "version": "0.43.3",
+  "version": "0.43.4",
   "publisher": "bortolabs",
   "sponsor": {
     "url": "https://github.com/sponsors/bortolabs"
