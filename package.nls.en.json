@@ -88,7 +88,7 @@
   "cmd.checkUpdate.title": "Claude Usage: Check for update now",
   "config.dashboardWindow.desc": "Analytics dashboard window (Today/Week/Month/All).",
   "config.aiAdviceEndpoint.desc": "AI advice endpoint (empty = Anthropic /v1/messages).",
-  "config.aiAdviceModel.desc": "AI advice model (empty = claude-opus-5-6).",
+  "config.aiAdviceModel.desc": "AI advice model (empty = claude-opus-5-6 on Anthropic; on any other endpoint, the server's default, such as the model loaded in LM Studio).",
   "config.aiAdviceApiStyle.desc": "AI advice API style: anthropic (/v1/messages) or openai (compatible).",
   "config.aiAdvicePromptWindowDays.desc": "AI advice: window (days) to sample your prompts.",
   "config.aiAdviceMaxPrompts.desc": "AI advice: maximum number of sampled prompts.",

@@ -282,7 +282,7 @@
   "Endpoint (vazio = Anthropic)": "Endpoint (vacío = Anthropic)",
   "Estilo da API (anthropic/openai)": "Estilo de API (anthropic/openai)",
   "Gerar AI advice": "Generar AI advice",
-  "Modelo (vazio = {0})": "Modelo (vacío = {0})",
+  "Modelo (Anthropic: vazio = {0})": "Modelo (Anthropic: vacío = {0})",
   "Presets": "Presets",
   "Relatório de coaching por IA (opt-in, BYO key). Use um preset abaixo, defina a chave e gere. A chave fica no cofre seguro (SecretStorage), separada da assinatura.": "Informe de coaching por IA (opt-in, BYO key). Elige un preset abajo, define la clave y genera. La clave se guarda en el almacén seguro (SecretStorage), separada de la suscripción.",
   "Uso": "Uso",

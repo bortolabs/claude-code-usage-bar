@@ -434,7 +434,7 @@ API key itself lives in VS Code's secure store (SecretStorage), never in a setti
 | --- | --- | --- |
 | `claudeUsageBar.aiAdviceApiStyle` | `anthropic` | AI advice API style: `anthropic` (`/v1/messages`) or `openai` (compatible). |
 | `claudeUsageBar.aiAdviceEndpoint` | `""` | AI advice endpoint (empty = Anthropic `/v1/messages`). |
-| `claudeUsageBar.aiAdviceModel` | `""` | AI advice model (empty = `claude-opus-5-6`). |
+| `claudeUsageBar.aiAdviceModel` | `""` | AI advice model (empty = `claude-opus-5-6` on Anthropic; on any other endpoint, the server's default, such as the model loaded in LM Studio). |
 | `claudeUsageBar.aiAdvicePromptWindowDays` | `30` | AI advice: window (days) to sample your prompts. |
 | `claudeUsageBar.aiAdviceMaxPrompts` | `40` | AI advice: maximum number of sampled prompts. |
 

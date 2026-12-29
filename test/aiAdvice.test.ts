@@ -3,10 +3,12 @@ import {
   buildAuthHeaders,
   CancelledError,
   isCancellation,
+  modelField,
   outputLimit,
   pickRequestTimeoutMs,
   requiresApiKey,
 } from "../src/aiAdvice";
+import { DEFAULT_AI_MODEL } from "../src/aiPresets";
 
 /**
  * O timeout do request ao LLM é a única coisa entre "modelo local demorando o que ele
@@ -64,6 +66,29 @@ describe("outputLimit", () => {
     expect(l("https://api.anthropic.com/v1/messages")).toEqual({ max_tokens: 16000 });
     expect(l("http://localhost:11434/v1/chat/completions")).toEqual({ max_tokens: 16000 });
     expect(l("https://openrouter.ai/api/v1/chat/completions")).toEqual({ max_tokens: 16000 });
+  });
+});
+
+describe("modelField", () => {
+  const field = (model: string, style: "anthropic" | "openai", url: string) =>
+    modelField(model, style, new URL(url));
+
+  it("modelo preenchido vai como está, em qualquer endpoint", () => {
+    expect(field("gemma4", "openai", "http://localhost:11434/v1/chat/completions")).toEqual({
+      model: "gemma4",
+    });
+  });
+
+  it("vazio usa o padrão só quando quem responde é a Anthropic", () => {
+    const padrao = { model: DEFAULT_AI_MODEL };
+    expect(field("", "anthropic", "https://api.anthropic.com/v1/messages")).toEqual(padrao);
+    expect(field("", "anthropic", "http://localhost:8080/v1/messages")).toEqual(padrao);
+    expect(field("", "openai", "https://api.anthropic.com/v1/chat/completions")).toEqual(padrao);
+  });
+
+  it("vazio em outro provedor omite o campo, em vez de pedir um modelo da Claude", () => {
+    expect(field("", "openai", "http://localhost:1234/v1/chat/completions")).toEqual({});
+    expect(field("", "openai", "https://api.groq.com/openai/v1/chat/completions")).toEqual({});
   });
 });
 

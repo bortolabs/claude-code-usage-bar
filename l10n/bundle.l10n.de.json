@@ -282,7 +282,7 @@
   "Endpoint (vazio = Anthropic)": "Endpunkt (leer = Anthropic)",
   "Estilo da API (anthropic/openai)": "API-Stil (anthropic/openai)",
   "Gerar AI advice": "AI advice erstellen",
-  "Modelo (vazio = {0})": "Modell (leer = {0})",
+  "Modelo (Anthropic: vazio = {0})": "Modell (Anthropic: leer = {0})",
   "Presets": "Presets",
   "Relatório de coaching por IA (opt-in, BYO key). Use um preset abaixo, defina a chave e gere. A chave fica no cofre seguro (SecretStorage), separada da assinatura.": "KI-Coaching-Bericht (opt-in, BYO key). Wähle unten ein Preset, lege den Schlüssel fest und generiere. Der Schlüssel liegt im sicheren Speicher (SecretStorage), getrennt vom Abo.",
   "Uso": "Nutzung",

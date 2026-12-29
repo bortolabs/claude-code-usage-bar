@@ -277,7 +277,7 @@ function panelStrings() {
       aiAdviceHelp: tr("Relatório de coaching por IA (opt-in, BYO key). Use um preset abaixo, defina a chave e gere. A chave fica no cofre seguro (SecretStorage), separada da assinatura."),
       aiAdviceApiStyle: tr("Estilo da API (anthropic/openai)"),
       aiAdviceEndpoint: tr("Endpoint (vazio = Anthropic)"),
-      aiAdviceModel: tr("Modelo (vazio = {0})", DEFAULT_AI_MODEL),
+      aiAdviceModel: tr("Modelo (Anthropic: vazio = {0})", DEFAULT_AI_MODEL),
       aiAdvicePromptWindowDays: tr("Amostra de prompts: janela (dias)"),
       aiAdviceMaxPrompts: tr("Amostra de prompts: máximo"),
     },

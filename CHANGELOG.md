@@ -31,6 +31,10 @@ Groq continua em 4 mil, por causa do limite por minuto), e a espera por provedor
 para 5 minutos. Modelos de raciocínio da OpenAI, que recusavam o pedido, agora recebem o limite no
 campo que aceitam.
 
+Com o modelo em branco, a extensão pedia um modelo da Claude a qualquer endereço, inclusive ao de outros
+provedores. Agora isso vale só para a Anthropic; no **LM Studio**, o relatório usa o modelo que estiver
+carregado.
+
 ### ⚠️ Preço estimado agora aparece como estimado
 
 Quando sai um modelo que a tabela de preços local ainda não conhece, o custo dele é calculado pela

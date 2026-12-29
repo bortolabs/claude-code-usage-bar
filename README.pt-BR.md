@@ -432,7 +432,7 @@ prontos. A key em si fica no cofre seguro do VS Code (SecretStorage), nunca num 
 | --- | --- | --- |
 | `claudeUsageBar.aiAdviceApiStyle` | `anthropic` | Estilo da API do AI advice: `anthropic` (`/v1/messages`) ou `openai` (compatível). |
 | `claudeUsageBar.aiAdviceEndpoint` | `""` | Endpoint do AI advice (vazio = Anthropic `/v1/messages`). |
-| `claudeUsageBar.aiAdviceModel` | `""` | Modelo do AI advice (vazio = `claude-opus-5-6`). |
+| `claudeUsageBar.aiAdviceModel` | `""` | Modelo do AI advice (vazio = `claude-opus-5-6` na Anthropic; em outro endpoint, o padrão do servidor, como o modelo carregado no LM Studio). |
 | `claudeUsageBar.aiAdvicePromptWindowDays` | `30` | AI advice: janela (dias) para amostrar seus prompts. |
 | `claudeUsageBar.aiAdviceMaxPrompts` | `40` | AI advice: número máximo de prompts amostrados. |
 

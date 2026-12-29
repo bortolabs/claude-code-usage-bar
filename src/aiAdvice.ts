@@ -28,6 +28,7 @@ const SECRET_KEY = "claudeUsageBar.aiAdviceApiKey";
 
 interface AiAdviceConfig {
   endpoint: string;
+  /** Vazio = ver `modelField`. */
   model: string;
   style: AiApiStyle;
   promptWindowDays: number;
@@ -41,7 +42,7 @@ function readConfig(): AiAdviceConfig {
     endpoint:
       (c.get<string>("aiAdviceEndpoint") || "").trim() ||
       "https://api.anthropic.com/v1/messages",
-    model: (c.get<string>("aiAdviceModel") || "").trim() || DEFAULT_AI_MODEL,
+    model: (c.get<string>("aiAdviceModel") || "").trim(),
     style,
     promptWindowDays: c.get<number>("aiAdvicePromptWindowDays") ?? 30,
     maxPrompts: c.get<number>("aiAdviceMaxPrompts") ?? 40,
@@ -264,6 +265,27 @@ export function outputLimit(url: URL): Record<string, number> {
 }
 
 /**
+ * Campo `model` do request. Vazio só vira `DEFAULT_AI_MODEL` quando quem responde é a
+ * Anthropic (ou um proxy no estilo dela). Nos demais o campo é omitido: um id da Claude não
+ * existe lá, e o erro do provedor falaria de um modelo que o usuário nunca escolheu.
+ *
+ * No LM Studio (0.4.28, testado em 29/12/2026) omitir é o caso normal do preset: ele usa o
+ * modelo carregado, e sem nenhum carregado responde "No models loaded".
+ */
+export function modelField(
+  model: string,
+  style: AiApiStyle,
+  url: URL
+): { model?: string } {
+  if (model) {
+    return { model };
+  }
+  return style === "anthropic" || url.hostname === "api.anthropic.com"
+    ? { model: DEFAULT_AI_MODEL }
+    : {};
+}
+
+/**
  * O endpoint configurado exige chave de API?
  *
  * Ollama e LM Studio não autenticam nada — exigir chave ali obrigava o usuário a
@@ -354,13 +376,13 @@ function callLLM(
     const isAnthropic = cfg.style === "anthropic";
     const body = isAnthropic
       ? JSON.stringify({
-          model: cfg.model,
+          ...modelField(cfg.model, cfg.style, url),
           ...outputLimit(url),
           system,
           messages: [{ role: "user", content: user }],
         })
       : JSON.stringify({
-          model: cfg.model,
+          ...modelField(cfg.model, cfg.style, url),
           ...outputLimit(url),
           messages: [
             { role: "system", content: system },
