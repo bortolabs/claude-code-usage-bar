@@ -8,6 +8,8 @@ tsconfig.json
 scripts/**
 node_modules/**
 ROADMAP.md
+AGENTS.md
+CLAUDE.md
 **/.DS_Store
 media/screenshots/**
 docs/**
