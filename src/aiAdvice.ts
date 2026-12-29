@@ -6,6 +6,7 @@ import * as https from "https";
 import * as http from "http";
 import { tr } from "./i18n";
 import { DashboardData } from "./dashboard";
+import { AiApiStyle, DEFAULT_AI_MODEL } from "./aiPresets";
 
 /**
  * "AI advice" — relatório de coaching gerado por LLM (opt-in, BYO key).
@@ -20,7 +21,7 @@ import { DashboardData } from "./dashboard";
  *   POST https://api.anthropic.com/v1/messages
  *   headers: x-api-key, anthropic-version: 2023-06-01, content-type: application/json
  *   body: { model, max_tokens, system, messages:[{role:'user',content}] }
- *   modelo padrão: claude-opus-4-8 ; resposta: content[].text (blocos type:'text')
+ *   modelo padrão: DEFAULT_AI_MODEL (aiPresets.ts) ; resposta: content[].text (blocos type:'text')
  */
 
 const SECRET_KEY = "claudeUsageBar.aiAdviceApiKey";
@@ -28,10 +29,9 @@ const SECRET_KEY = "claudeUsageBar.aiAdviceApiKey";
 interface AiAdviceConfig {
   endpoint: string;
   model: string;
-  style: "anthropic" | "openai";
+  style: AiApiStyle;
   promptWindowDays: number;
   maxPrompts: number;
-  maxTokens: number;
 }
 
 function readConfig(): AiAdviceConfig {
@@ -41,11 +41,10 @@ function readConfig(): AiAdviceConfig {
     endpoint:
       (c.get<string>("aiAdviceEndpoint") || "").trim() ||
       "https://api.anthropic.com/v1/messages",
-    model: (c.get<string>("aiAdviceModel") || "").trim() || "claude-opus-4-8",
+    model: (c.get<string>("aiAdviceModel") || "").trim() || DEFAULT_AI_MODEL,
     style,
     promptWindowDays: c.get<number>("aiAdvicePromptWindowDays") ?? 30,
     maxPrompts: c.get<number>("aiAdviceMaxPrompts") ?? 40,
-    maxTokens: 4096,
   };
 }
 
@@ -225,11 +224,12 @@ function buildPrompt(d: DashboardData, prompts: string[]): { system: string; use
 }
 
 /**
- * Timeout do request ao LLM, em ms. **Local ganha 10min, remoto 2min.**
+ * Timeout do request ao LLM, em ms. **Local ganha 10min, remoto 5min.**
  *
  * POR QUE a diferença: a chamada não usa streaming, então nada chega até o modelo terminar
  * de gerar — e um modelo grande no LM Studio/Ollama pode levar vários minutos legitimamente.
- * Remoto segue em 2min, porque lá a lentidão é falha, não geração.
+ * Remoto fica em 5min: os modelos atuais pensam antes de responder (Opus 5.6 e Gemini 4 nem
+ * deixam desligar), e com o teto de `outputLimit` os 2min de antes cortavam resposta boa.
  *
  * Cuidado com o IPv6: `new URL("http://[::1]:11434/").hostname` devolve `"[::1]"` **com os
  * colchetes** — por isso as duas formas estão na lista. IP de LAN (`192.168.x.x`) é
@@ -240,7 +240,27 @@ export function isLocalEndpoint(url: URL): boolean {
 }
 
 export function pickRequestTimeoutMs(url: URL): number {
-  return isLocalEndpoint(url) ? 600000 : 120000;
+  return isLocalEndpoint(url) ? 600000 : 300000;
+}
+
+/**
+ * Teto de saída do request: o NOME do campo e o valor dependem do provedor.
+ *
+ * - O raciocínio conta no teto. Com 4096, um modelo que pensa podia gastar tudo antes de
+ *   escrever o relatório, que chegava cortado ou vazio — daí os 16000.
+ * - A OpenAI recusa `max_tokens` nos modelos de raciocínio; lá é `max_completion_tokens`.
+ * - O Groq publica 8 mil tokens por minuto para os modelos de texto; pedir um teto maior
+ *   que isso arrisca a recusa antes de gerar.
+ */
+export function outputLimit(url: URL): Record<string, number> {
+  switch (url.hostname) {
+    case "api.openai.com":
+      return { max_completion_tokens: 16000 };
+    case "api.groq.com":
+      return { max_tokens: 4096 };
+    default:
+      return { max_tokens: 16000 };
+  }
 }
 
 /**
@@ -335,13 +355,13 @@ function callLLM(
     const body = isAnthropic
       ? JSON.stringify({
           model: cfg.model,
-          max_tokens: cfg.maxTokens,
+          ...outputLimit(url),
           system,
           messages: [{ role: "user", content: user }],
         })
       : JSON.stringify({
           model: cfg.model,
-          max_tokens: cfg.maxTokens,
+          ...outputLimit(url),
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },

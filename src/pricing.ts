@@ -42,6 +42,36 @@ export interface Rates {
   cacheRead: number;
   /** true quando o modelo não casou com nenhuma faixa conhecida (caiu no default). */
   unknown?: boolean;
+  /**
+   * true quando a VERSÃO não está em `PRICED_VERSIONS`: a taxa veio da faixa da família
+   * (ou do default) e pode estar errada. A UI marca o modelo com ⚠.
+   */
+  estimated?: boolean;
+}
+
+/**
+ * Versões com preço conferido na página da Anthropic. É separado da `TABLE` porque lá o
+ * casamento é por substring: um "opus-5-7" casa com "opus" e recebe preço de Opus 5 sem
+ * ninguém perceber — foi assim que o Opus 5.5 e depois o 5.6 saíram inflados.
+ * Ao incluir um modelo na `TABLE`, incluir aqui também.
+ */
+const PRICED_VERSIONS = new Set([
+  "fable-5", "fable-5-1", "fable-5-2",
+  "mythos-5", "mythos-5-1", "mythos-5-2",
+  "opus-4-5", "opus-4-6", "opus-4-7", "opus-4-8", "opus-5", "opus-5-5", "opus-5-6",
+  "sonnet-4-5", "sonnet-4-6", "sonnet-5", "sonnet-5-5", "sonnet-5-6",
+  "haiku-4-5", "haiku-5-5",
+]);
+
+/**
+ * "família-major[-minor]" de um id já normalizado, ou null. Cada parte tem no máximo 2
+ * dígitos, para a data do snapshot ("opus-4-5-20251101") não virar versão.
+ */
+function versionKey(normalized: string): string | null {
+  const m = normalized.match(
+    /(?:fable|mythos|opus|sonnet|haiku)-\d{1,2}(?!\d)(?:-\d{1,2}(?!\d))?/
+  );
+  return m ? m[0] : null;
 }
 
 /** Leitura de cache quando a faixa não traz valor próprio: 0,1× a taxa de input. */
@@ -76,6 +106,7 @@ const DEFAULT_RATES: Rates = {
   output: 15,
   cacheRead: 3 * CACHE_READ_RATIO,
   unknown: true,
+  estimated: true,
 };
 
 /**
@@ -89,12 +120,15 @@ export function ratesFor(id: string | null | undefined): Rates {
     return DEFAULT_RATES;
   }
   const m = id.toLowerCase().replace(/[.\s_]+/g, "-");
+  const key = versionKey(m);
+  const priced = key !== null && PRICED_VERSIONS.has(key);
   for (const row of TABLE) {
     if (m.includes(row.match)) {
       return {
         input: row.input,
         output: row.output,
         cacheRead: row.cacheRead ?? row.input * CACHE_READ_RATIO,
+        ...(priced ? {} : { estimated: true }),
       };
     }
   }

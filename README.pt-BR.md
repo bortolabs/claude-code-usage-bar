@@ -95,12 +95,22 @@ O **AI advice** usa **sua própria API key** (BYO). **Não** usa a sua assinatur
 
 | Provedor | Onde pegar a key | `aiAdviceApiStyle` | `aiAdviceEndpoint` | `aiAdviceModel` (ex.) |
 | --- | --- | --- | --- | --- |
-| **Ollama** (local, grátis, privado) | sem key — instale em [ollama.com](https://ollama.com) e `ollama pull llama3.3` | `openai` | `http://localhost:11434/v1/chat/completions` | `llama3.3` |
+| **Ollama** (local, grátis, privado) | sem key — instale em [ollama.com](https://ollama.com) e `ollama pull gemma4` | `openai` | `http://localhost:11434/v1/chat/completions` | `gemma4` |
 | **LM Studio** (local, grátis) | sem key — baixe um modelo no app | `openai` | `http://localhost:1234/v1/chat/completions` | (o modelo carregado) |
-| **Google Gemini** (free tier) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `openai` | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `gemini-flash-latest` |
-| **Groq** (free tier) | [console.groq.com/keys](https://console.groq.com/keys) | `openai` | `https://api.groq.com/openai/v1/chat/completions` | `llama-3.3-70b-versatile` |
-| **OpenRouter** (modelos `:free`) | [openrouter.ai/keys](https://openrouter.ai/keys) | `openai` | `https://openrouter.ai/api/v1/chat/completions` | `meta-llama/llama-3.3-70b-instruct:free` |
-| **Anthropic** (padrão, **pago**) | [console.anthropic.com](https://console.anthropic.com) | `anthropic` | (vazio = `/v1/messages`) | `claude-opus-4-8` |
+| **Google Gemini** (free tier) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | `openai` | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `gemini-helium` |
+| **Groq** (free tier) | [console.groq.com/keys](https://console.groq.com/keys) | `openai` | `https://api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` |
+| **OpenRouter** (modelos grátis) | [openrouter.ai/keys](https://openrouter.ai/keys) | `openai` | `https://openrouter.ai/api/v1/chat/completions` | `openrouter/free` |
+| **OpenAI** (**pago**) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `openai` | `https://api.openai.com/v1/chat/completions` | `gpt-6.2-sol` |
+| **Anthropic** (padrão, **pago**) | [platform.claude.com](https://platform.claude.com) | `anthropic` | (vazio = `/v1/messages`) | `claude-opus-5-6` |
+
+A aba **Config** tem um botão de preset para cada um deles: ele preenche os três settings de uma vez.
+
+- **Anthropic:** o Claude Opus 5.6 exige retenção de dados por 30 dias. Se a sua organização usa
+  retenção zero, configure `aiAdviceModel` como `claude-opus-5-5`.
+- **Gemini:** no free tier, o Google usa o conteúdo enviado para melhorar os produtos dele.
+- **Groq:** o limite de tokens por minuto é baixo. Se vier erro de limite, reduza `aiAdviceMaxPrompts`.
+- **OpenRouter:** o `openrouter/free` escolhe um dos modelos grátis disponíveis na hora, então a
+  qualidade varia de um relatório para outro.
 
 > Modelos pequenos/locais dão conselhos mais simples; pra um relatório mais afiado, um modelo maior ajuda. **Local (Ollama/LM Studio) é o mais privado — os dados não saem da máquina.** De toda forma, o resto do plugin é 100% local; só o AI advice (opt-in) faz a chamada que você configurar.
 
@@ -422,7 +432,7 @@ prontos. A key em si fica no cofre seguro do VS Code (SecretStorage), nunca num 
 | --- | --- | --- |
 | `claudeUsageBar.aiAdviceApiStyle` | `anthropic` | Estilo da API do AI advice: `anthropic` (`/v1/messages`) ou `openai` (compatível). |
 | `claudeUsageBar.aiAdviceEndpoint` | `""` | Endpoint do AI advice (vazio = Anthropic `/v1/messages`). |
-| `claudeUsageBar.aiAdviceModel` | `""` | Modelo do AI advice (vazio = `claude-opus-4-8`). |
+| `claudeUsageBar.aiAdviceModel` | `""` | Modelo do AI advice (vazio = `claude-opus-5-6`). |
 | `claudeUsageBar.aiAdvicePromptWindowDays` | `30` | AI advice: janela (dias) para amostrar seus prompts. |
 | `claudeUsageBar.aiAdviceMaxPrompts` | `40` | AI advice: número máximo de prompts amostrados. |
 
@@ -474,7 +484,7 @@ Formato (`v: 2`):
   "today": 7.42,
   "month": { "costUSD": 96.10, "projectedUSD": 142.30, "budgetUSD": 0, "overBudget": false },
   "byModel": [
-    { "model": "Opus 4.8", "tokens": 62118770, "costUSD": 98.65, "approximate": true }
+    { "model": "Opus 4.8", "tokens": 62118770, "costUSD": 98.65, "approximate": true, "estimated": false }
   ],
   "byProject": [
     { "project": "meu-app", "tokens": 41200000, "costUSD": 64.10, "approximate": true }
@@ -492,6 +502,8 @@ Formato (`v: 2`):
 - **`today`/`month`** vêm do **ccusage** (custo oficial). **`byModel`** é **`approximate`**
   (atribuição por uma tabela de preços local) — bom p/ proporção entre modelos, não p/ fatura.
   Campos novos da `v2`; os da `v1` seguem iguais.
+- **`estimated`** (em `byModel`) é `true` quando o modelo ainda não tem preço próprio na tabela
+  local: o custo é estimado pela família. O painel e o dashboard marcam com **⚠**.
 - **`byProject`/`byBranch`** também são **`approximate`**. O `byBranch` cruza o horário de
   cada turno com os checkouts do git (`git reflog`) do repo — responde "quanto custou a
   feature/PR X", mas a atribuição é por tempo (duas janelas em branches diferentes ao

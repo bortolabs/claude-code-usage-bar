@@ -585,6 +585,7 @@ export function activate(context: vscode.ExtensionContext) {
             tokens: m.tokens,
             costUSD: Number(m.costUSD.toFixed(4)),
             approximate: true,
+            estimated: m.estimated === true,
           }))
         : null,
       byProject: v && v.stats
@@ -2334,7 +2335,7 @@ export function activate(context: vscode.ExtensionContext) {
             const share =
               s.totalCostUSD > 0 ? (m.costUSD / s.totalCostUSD) * 100 : 0;
             return (
-              "| " + m.model + " | " + fmtUsd(m.costUSD) + " | " +
+              "| " + m.model + (m.estimated ? " ⚠" : "") + " | " + fmtUsd(m.costUSD) + " | " +
               m.messages + " |" + bar(share) + " |"
             );
           })
@@ -2601,6 +2602,7 @@ export function activate(context: vscode.ExtensionContext) {
               model: m.model,
               tokens: m.tokens,
               costUSD: m.costUSD,
+              estimated: m.estimated,
             }))
           : [],
         byProject: v.stats

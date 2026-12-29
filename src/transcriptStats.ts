@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { costForSplit, CostBreakdown, UsageLike, pricingTableVersion } from "./pricing";
+import { costForSplit, ratesFor, CostBreakdown, UsageLike, pricingTableVersion } from "./pricing";
 import { prettyModel } from "./transcript";
 import { BranchResolver, sharedBranchResolver } from "./branchTimeline";
 
@@ -32,6 +32,8 @@ export interface TokenSplit {
 }
 export interface ModelStat extends TokenCost, TokenSplit {
   model: string; // rótulo amigável (prettyModel)
+  /** Algum id sob este rótulo não tem preço próprio na tabela (custo pela família). */
+  estimated?: boolean;
 }
 export interface ProjectStat extends TokenCost {
   project: string;
@@ -215,6 +217,8 @@ function hourKey(ts: number): string {
 
 class Accum {
   byModel = new Map<string, FullTC>();
+  /** Rótulos de `byModel` com custo estimado (ver `Rates.estimated`). */
+  estimatedModels = new Set<string>();
   byProject = new Map<string, TokenCost>();
   byBranch = new Map<string, BranchStat>();
   byBucket = new Map<string, BucketStat>();
@@ -335,6 +339,9 @@ function onLine(
   // Por modelo (rótulo amigável; desconhecido cai no id cru).
   const modelLabel = prettyModel(rawModel) || rawModel || "—";
   acc.addFull(acc.byModel, modelLabel, contrib);
+  if (ratesFor(rawModel).estimated) {
+    acc.estimatedModels.add(modelLabel);
+  }
 
   // Por dia / por hora (data local do turno).
   acc.addFull(acc.byDay, dayKey(ts), contrib);
@@ -736,7 +743,11 @@ export async function readTranscriptStatsAsync(
 /** Monta o resultado a partir do acumulador (ordenações, caps e derivados). */
 function finalizeStats(acc: Accum, limit: number): TranscriptStats {
   const byModel = sortTC(
-    Array.from(acc.byModel.entries()).map(([model, tc]) => ({ model, ...tc }))
+    Array.from(acc.byModel.entries()).map(([model, tc]) => ({
+      model,
+      ...tc,
+      ...(acc.estimatedModels.has(model) ? { estimated: true } : {}),
+    }))
   ).slice(0, limit);
   const byProject = sortTC(
     Array.from(acc.byProject.entries()).map(([project, tc]) => ({ project, ...tc }))

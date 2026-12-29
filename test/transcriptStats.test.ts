@@ -121,6 +121,18 @@ describe("readTranscriptStats", () => {
     });
   });
 
+  it("modelo sem preço próprio na tabela sai marcado como estimado; os outros, não", () => {
+    writeSession(
+      "-Users-me-meu-projeto",
+      "sessao-est",
+      turn({ ts: iso(0), model: "claude-opus-5-6" }) + turn({ ts: iso(5), model: "claude-opus-5-7" })
+    );
+    const s = readTranscriptStats(WIN_START, WIN_END);
+    const flag = (model: string) => s.byModel.find((m) => m.model === model)?.estimated;
+    expect(flag("Opus 5.7")).toBe(true);
+    expect(flag("Opus 5.6")).toBeUndefined();
+  });
+
   it("turnos fora da janela e modelo <synthetic> ficam de fora", () => {
     writeSession(
       "-Users-me-meu-projeto",

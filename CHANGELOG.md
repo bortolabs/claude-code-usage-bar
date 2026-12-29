@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.44.0
+
+### 🤖 AI advice: os modelos sugeridos voltaram a existir
+
+O modelo do botão **Groq** foi desligado pelo provedor em agosto, e o que o README sugeria para
+o **OpenRouter** saiu do catálogo. Os presets foram revistos em 29/12/2026:
+
+| Provedor | Antes | Agora |
+| --- | --- | --- |
+| Anthropic (padrão) | `claude-opus-4-8` | `claude-opus-5-6`, mais novo e mais barato |
+| Gemini | `gemini-flash-latest` | `gemini-helium` |
+| Groq | `llama-3.3-70b-versatile` | `openai/gpt-oss-120b` |
+| Ollama | `llama3.3` | `gemma4`, que cabe em mais máquinas |
+| OpenRouter | sem botão | `openrouter/free` |
+| OpenAI | sem botão | `gpt-6.2-sol` (pago) |
+
+**Se você já usava um preset, clique nele de novo** em Config → AI advice. O modelo fica salvo nos
+seus settings, e a extensão não troca a sua escolha por conta própria.
+
+Dois cuidados: o Opus 5.6 exige retenção de dados por 30 dias (com retenção zero, use
+`claude-opus-5-5`), e no free tier do Gemini o Google usa o conteúdo enviado para melhorar os
+produtos dele.
+
+### ✂️ Mais espaço para o relatório
+
+Os modelos atuais pensam antes de escrever, e esse raciocínio conta no limite de saída. Com o teto
+antigo, o relatório podia chegar cortado ou vazio. O teto subiu de 4 mil para 16 mil tokens (no
+Groq continua em 4 mil, por causa do limite por minuto), e a espera por provedores remotos foi de 2
+para 5 minutos. Modelos de raciocínio da OpenAI, que recusavam o pedido, agora recebem o limite no
+campo que aceitam.
+
+### ⚠️ Preço estimado agora aparece como estimado
+
+Quando sai um modelo que a tabela de preços local ainda não conhece, o custo dele é calculado pela
+faixa da família. Antes isso acontecia em silêncio; agora o nome ganha um **⚠** nas quebras por
+modelo do painel e do dashboard e no tooltip, com a explicação logo abaixo da lista no painel e no
+dashboard. No export JSON, `byModel` traz o campo novo `estimated`. Os preços não mudaram, e o
+total oficial continua vindo do ccusage.
+
+### ◯ 10 mil downloads
+
+A extensão passou de 10 mil downloads no Open VSX. Para marcar, o rodapé da aba Sessão ganhou um
+anel completo em miniatura. Obrigado a quem usa, reporta bug e recomenda.
+
 ## 0.43.4
 
 ### 💵 Opus 5.6 e Fable 5.2 com o preço certo

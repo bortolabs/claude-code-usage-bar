@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as os from "os";
 import * as path from "path";
 import { tr } from "./i18n";
+import { AI_PRESETS, DEFAULT_AI_MODEL } from "./aiPresets";
 
 /** Dados que o painel precisa para desenhar. Calculados em extension.ts. */
 export interface PanelData {
@@ -70,7 +71,7 @@ export interface PanelData {
     monthProjected: number;
     budgetUsd: number;
     overBudget: boolean;
-    byModel: { model: string; tokens: number; costUSD: number }[];
+    byModel: { model: string; tokens: number; costUSD: number; estimated?: boolean }[];
     byProject: { project: string; tokens: number; costUSD: number }[];
     byBranch: { branch: string; project: string; tokens: number; costUSD: number }[];
     byContextBucket: { bucket: string; tokens: number; costUSD: number; turns: number }[];
@@ -153,6 +154,7 @@ function panelStrings() {
     projectsTitle: tr("Projetos nesta sessão (5h)"),
     noHistory: tr("Sem histórico ainda."),
     support: tr("☕ apoiar"),
+    milestone: tr("10k downloads · obrigado"),
     cost: {
       title: tr("Custos"),
       daily: tr("Por dia"),
@@ -183,6 +185,7 @@ function panelStrings() {
       approxNote: tr("≈ aproximado · local, sem chamada externa"),
       subNote: tr("sua assinatura cobre — equivalente de API (≈ aproximado)"),
       tableV: tr("tabela v{0}"),
+      estimatedNote: tr("⚠ sem preço próprio na tabela: valor estimado pela família do modelo"),
       tips: {
         title: tr("Dicas"),
         none: tr("Sem dicas agora — uso equilibrado. 👍"),
@@ -274,7 +277,7 @@ function panelStrings() {
       aiAdviceHelp: tr("Relatório de coaching por IA (opt-in, BYO key). Use um preset abaixo, defina a chave e gere. A chave fica no cofre seguro (SecretStorage), separada da assinatura."),
       aiAdviceApiStyle: tr("Estilo da API (anthropic/openai)"),
       aiAdviceEndpoint: tr("Endpoint (vazio = Anthropic)"),
-      aiAdviceModel: tr("Modelo (vazio = claude-opus-4-8)"),
+      aiAdviceModel: tr("Modelo (vazio = {0})", DEFAULT_AI_MODEL),
       aiAdvicePromptWindowDays: tr("Amostra de prompts: janela (dias)"),
       aiAdviceMaxPrompts: tr("Amostra de prompts: máximo"),
     },
@@ -483,6 +486,9 @@ function panelHtml(opts?: {
   .credits { margin-top: 6px; font-size: 10px; color: var(--vscode-descriptionForeground); opacity: .65; text-align: center; }
   .credits a { color: inherit; text-decoration: none; }
   .credits a:hover { text-decoration: underline; opacity: 1; }
+  /* Selo dos 10 mil downloads: o anel do plugin em miniatura, completo. */
+  .milestone { margin-top: 5px; }
+  .milestone a { display: inline-flex; align-items: center; gap: 5px; }
   .empty { text-align: center; color: var(--vscode-descriptionForeground); margin-top: 40px; }
   .bg-ok { background: var(--ok); } .bg-warn { background: var(--warn); } .bg-err { background: var(--err); }
   .styles { margin: 8px 0 14px; }
@@ -874,18 +880,11 @@ function panelHtml(opts?: {
       }).join('') + '</div></div>';
   }
   // Presets do AI advice: autopreenchem style/endpoint/modelo num clique.
-  var AI_PRESETS = {
-    ollama: { style: 'openai', endpoint: 'http://localhost:11434/v1/chat/completions', model: 'llama3.3' },
-    lmstudio: { style: 'openai', endpoint: 'http://localhost:1234/v1/chat/completions', model: '' },
-    gemini: { style: 'openai', endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-flash-latest' },
-    groq: { style: 'openai', endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
-    anthropic: { style: 'anthropic', endpoint: '', model: 'claude-opus-4-8' },
-  };
+  var AI_PRESETS = ${JSON.stringify(AI_PRESETS)};
   function aiAdvicePresets() {
-    var opts = [['ollama','Ollama'],['lmstudio','LM Studio'],['gemini','Gemini'],['groq','Groq'],['anthropic','Anthropic']];
     return '<div class="styles-title">' + esc(L.aiAdvice.presetsTitle) + '</div><div class="style-btns">' +
-      opts.map(function(o){
-        return '<button class="sbtn" data-aipreset="' + o[0] + '">' + esc(o[1]) + '</button>';
+      Object.keys(AI_PRESETS).map(function(id){
+        return '<button class="sbtn" data-aipreset="' + id + '">' + esc(AI_PRESETS[id].label) + '</button>';
       }).join('') + '</div>';
   }
   function aiAdviceActions() {
@@ -1005,6 +1004,12 @@ function panelHtml(opts?: {
       rows + '<div class="cfg-help-line">' + esc(note) + '</div>');
   }
 
+  // Legenda do ⚠: só aparece quando algum modelo da lista não tem preço próprio.
+  function estimatedLine(list) {
+    return list.some(function(m){ return m.estimated; })
+      ? '<div class="cfg-help-line">' + esc(L.cost.estimatedNote) + '</div>' : '';
+  }
+
   // Card "Por modelo": tokens + custo ≈ por modelo no bloco de 5h (tabela local).
   // A barra é proporcional ao custo. Sempre rotulado "≈ aproximado · tabela vX".
   function byModelCard(cost) {
@@ -1017,12 +1022,12 @@ function panelHtml(opts?: {
       const pct = (m.costUSD / max) * 100;
       const val = fmtTok(m.tokens) + ' · ' + (sub ? '~' : '') + fmtUsd(m.costUSD) +
         (sub ? ' ' + L.cost.equiv : '');
-      return '<div class="row"><div class="row-head"><span class="row-label">' + esc(m.model) +
+      return '<div class="row"><div class="row-head"><span class="row-label">' + esc(m.model) + (m.estimated ? ' ⚠' : '') +
         '</span><span class="row-val">' + esc(val) + '</span></div>' + bar(pct, null) + '</div>';
     }).join('');
     const ver = cost.tableVersion ? ' · ' + fmt(L.cost.tableV, cost.tableVersion) : '';
     return collapsibleCard('bymodel', L.cost.byModel + ' (' + winLabel(cost.window) + ')',
-      rows + '<div class="cfg-help-line">' + esc(L.cost.approxNote + ver) + '</div>');
+      rows + estimatedLine(list) + '<div class="cfg-help-line">' + esc(L.cost.approxNote + ver) + '</div>');
   }
 
   // Card "Por projeto" (custo ≈): supera o antigo projectsCard (que era só tokens).
@@ -1492,7 +1497,11 @@ function panelHtml(opts?: {
     if ((DASHBOARD || activeTab === 'sessao') && d.credits && d.credits.version) {
       creditsHtml = '<div class="credits">v' + esc(d.credits.version) +
         ' · <a href="#" id="openRepo">bortolabs/claude-code-usage-bar</a>' +
-        ' · <a href="#" id="openSupport">' + esc(L.support) + '</a></div>';
+        ' · <a href="#" id="openSupport">' + esc(L.support) + '</a>' +
+        '<div class="milestone"><a href="#" id="openMarketplace" title="Open VSX">' +
+        '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">' +
+        '<circle cx="6" cy="6" r="4.6" fill="none" stroke-width="2" style="stroke:' +
+        (ringOverride || colorVar.ok) + '"/></svg>' + esc(L.milestone) + '</a></div></div>';
     }
     document.getElementById('app').innerHTML =
       header + alertHtml + (DASHBOARD ? '' : tabsBar(statusIssue)) + body +
@@ -1574,6 +1583,8 @@ function panelHtml(opts?: {
     if (sp) sp.addEventListener('click', function(){ vscode.postMessage({ type: 'openStatusPage' }); });
     const rp = document.getElementById('openRepo');
     if (rp) rp.addEventListener('click', function(e){ e.preventDefault(); vscode.postMessage({ type: 'openRepo' }); });
+    const mk = document.getElementById('openMarketplace');
+    if (mk) mk.addEventListener('click', function(e){ e.preventDefault(); vscode.postMessage({ type: 'openMarketplace' }); });
     const su = document.getElementById('openSupport');
     if (su) su.addEventListener('click', function(e){ e.preventDefault(); vscode.postMessage({ type: 'openSupport' }); });
     // Botões de seletor de arquivo nativo (campos de caminho).
@@ -1758,6 +1769,10 @@ function wireMessages(
     } else if (msg?.type === "openRepo") {
       vscode.env.openExternal(
         vscode.Uri.parse("https://github.com/bortolabs/claude-code-usage-bar")
+      );
+    } else if (msg?.type === "openMarketplace") {
+      vscode.env.openExternal(
+        vscode.Uri.parse("https://open-vsx.org/extension/bortolabs/claude-code-usage-bar")
       );
     } else if (msg?.type === "openSupport") {
       vscode.env.openExternal(vscode.Uri.parse("https://ko-fi.com/bortolabs"));

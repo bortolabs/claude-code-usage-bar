@@ -43,6 +43,8 @@ export interface DashboardData {
   anomalies: { level: string; text: string }[];
   byModel: {
     model: string;
+    /** Sem preço próprio na tabela: custo estimado pela faixa da família. */
+    estimated?: boolean;
     costUSD: number;
     tokens: number;
     input: number;
@@ -158,6 +160,7 @@ function dashboardStrings() {
     equiv: tr("equiv."),
     approxNote: tr("≈ aproximado · local, sem chamada externa · tabela v{0}"),
     subNote: tr("sua assinatura cobre — equivalente de API (≈ aproximado)"),
+    estimatedNote: tr("⚠ sem preço próprio na tabela: valor estimado pela família do modelo"),
     empty: tr("Sem dados nesta janela ainda."),
     heatmapTitle: tr("Quando você mais usa (semana × hora)"),
     heatmapCollecting: tr("Coletando histórico… o heatmap aparece com ~7 dias de dados."),
@@ -287,6 +290,7 @@ export function dashboardHtml(
   .scroll { overflow-x:auto; }
   .footer { margin-top:18px; font-size:11px; color:var(--vscode-descriptionForeground); text-align:center; }
   .footer a { color:inherit; }
+  .card-note { margin-top:8px; font-size:11px; color:var(--vscode-descriptionForeground); }
   .empty { text-align:center; color:var(--vscode-descriptionForeground); margin:40px 0; }
   .tip { position:fixed; z-index:1000; pointer-events:none; display:none; background:var(--vscode-editorHoverWidget-background,#252526);
     color:var(--vscode-editorHoverWidget-foreground,#ccc); border:1px solid var(--vscode-editorHoverWidget-border,#454545);
@@ -385,8 +389,9 @@ export function dashboardHtml(
   function modelTable(rows){
     if(!rows||!rows.length) return '';
     var head='<tr><th>'+esc(L.col.model)+'</th><th>'+esc(L.col.cost)+'</th><th>'+esc(L.col.input)+'</th><th>'+esc(L.col.output)+'</th><th>'+esc(L.col.cacheMiss)+'</th><th>'+esc(L.col.cacheHit)+'</th><th>'+esc(L.col.messages)+'</th></tr>';
-    var body=rows.map(function(m){ return '<tr><td>'+esc(m.model)+'</td><td class="cost">'+usd(m.costUSD)+'</td><td>'+tok(m.input)+'</td><td>'+tok(m.output)+'</td><td>'+tok(m.cacheWrite)+'</td><td>'+tok(m.cacheRead)+'</td><td>'+intc(m.messages)+'</td></tr>'; }).join('');
-    return '<div class="card"><div class="sec-title">'+esc(L.tableModel)+'</div><div class="scroll"><table>'+head+body+'</table></div></div>';
+    var body=rows.map(function(m){ return '<tr><td>'+esc(m.model)+(m.estimated?' ⚠':'')+'</td><td class="cost">'+usd(m.costUSD)+'</td><td>'+tok(m.input)+'</td><td>'+tok(m.output)+'</td><td>'+tok(m.cacheWrite)+'</td><td>'+tok(m.cacheRead)+'</td><td>'+intc(m.messages)+'</td></tr>'; }).join('');
+    var note=rows.some(function(m){ return m.estimated; })?'<div class="card-note">'+esc(L.estimatedNote)+'</div>':'';
+    return '<div class="card"><div class="sec-title">'+esc(L.tableModel)+'</div><div class="scroll"><table>'+head+body+'</table></div>'+note+'</div>';
   }
 
   function timeTable(){

@@ -88,6 +88,9 @@ Ideias de features para o Claude Code Usage & Status. Marcadas conforme o status
 | **Tabela de preços v3 (correção)** | Opus 5.6, Sonnet 5.6, Fable 5.2 e Mythos 5.2 com linha própria (caíam na faixa genérica: +74% no Opus 5.6, mais que o dobro no Fable 5.2). 28 dias reais sem divergência contra o ccusage. Junto: janela de 1M do Haiku 5.5 e versão no rótulo do Fable | 0.43.4 |
 | **Histórico que se corrige** | Dia antigo gravado com preço velho ou pela metade é refeito na varredura de 90 dias, se os transcripts ainda cobrem os mesmos tokens; as horas gravadas ficam | 0.43.4 |
 | **Dedup de turnos entre arquivos (correção)** | Sessão retomada copia turnos para outro `.jsonl`; a dedup deixou de ser por arquivo e passou a valer para a varredura toda, como no ccusage | 0.43.4 |
+| **Presets do AI advice em dia** | O modelo do preset do Groq foi desligado e o do OpenRouter saiu do catálogo. Os presets foram revistos, OpenAI e OpenRouter ganharam botão, e o padrão da Anthropic passou para o Opus 5.6. Fonte única em `src/aiPresets.ts`, com teste que quebra se os READMEs divergirem | 0.44.0 |
+| **Aviso de preço estimado** | Modelo sem linha própria na tabela local aparece com "⚠" no painel, no dashboard e no tooltip, e com `estimated: true` no export JSON | 0.44.0 |
+| **Selo dos 10 mil downloads** | O anel do plugin em miniatura, completo, no rodapé da aba Sessão. Fixo, sem rede; abre a página do Open VSX | 0.44.0 |
 
 ## 💡 Próximas ideias
 
@@ -202,16 +205,18 @@ a janela padrão, de 5h, é bem menor).
   **Como conferir de novo** quando sair modelo: `ccusage daily --json` traz `modelBreakdowns`
   por dia — comparar com o `byDay` por modelo. Se um dia divergir e os tokens forem iguais, é preço.
 - **Divergências conhecidas contra o ccusage** (medidas em 10/10, nenhuma é de preço):
-  - **Dedup entre arquivos.** Sessão retomada/bifurcada copia turnos para um `.jsonl` novo com o
-    mesmo `message.id`+`requestId`; o ccusage deduplica globalmente, o `transcriptStats` por
-    arquivo. 17 turnos em 40 dias (+US$ 1,80 num dia, 0,16% do total). O comentário do
-    `processContent` ("duplicata não cruza arquivo") e o teste `dedup é por arquivo` afirmam o
-    contrário — corrigir os três juntos.
+  - **Dedup entre arquivos.** ✅ corrigido na 0.43.4: turno copiado para outro `.jsonl` por sessão
+    retomada conta uma vez só, como no ccusage.
   - **Virada do dia.** 09/10 saiu US$ 0,16 abaixo e 10/10 US$ 0,16 acima: algum turno perto da
     meia-noite cai em dias diferentes nas duas contas. Soma zero; causa não investigada.
   - **Outros agentes.** O ccusage passou a somar uso que não é do Claude Code (um `gpt-5.6-terra`
     de US$ 0,24 em 26/09), que não está em `~/.claude/projects` e a extensão não lê.
   - **Não modelado na tabela:** Haiku 5.5 acima de 100K tokens de prompt (5× mais caro) e o
     fast mode do Opus 5/5.5 (2×). Sem turno real desses casos para conferir.
+- **Modelos do AI advice** (`src/aiPresets.ts`), conferidos em 29/12/2026 nas páginas dos provedores.
+  Provedor desliga modelo sem aviso, então vale revisar de tempos em tempos. No Groq, conferir a
+  página de *deprecations*: a de modelos ainda listava como ativo um que já estava desligado.
+  O teto de saída muda por provedor (`outputLimit`): a OpenAI exige `max_completion_tokens`, e o
+  Groq fica em 4096 por causa do limite de 8 mil tokens por minuto.
 - **Insights/Dicas** (`src/transcriptStats.ts`): agregação **local, sem rede e sem LLM** dos
   transcripts, com **cache por mtime** e gate por `insightsEnabled`.

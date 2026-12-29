@@ -63,6 +63,25 @@ describe("ratesFor", () => {
     expect(ratesFor("claude-mythos-5-1").cacheRead).toBe(0.25);
   });
 
+  // A faixa genérica ("opus", "haiku"…) casa com qualquer versão futura e já inflou o
+  // custo duas vezes sem aviso. `estimated` é o aviso.
+  it.each([
+    "claude-fable-5", "claude-fable-5-1", "claude-fable-5-2", "claude-mythos-5-2",
+    "claude-opus-4-5-20251101", "claude-opus-4-8", "claude-opus-5", "claude-opus-5-5",
+    "claude-opus-5-6", "claude-opus-5.6", "Opus 5.5 (1M context)",
+    "claude-sonnet-4-6", "claude-sonnet-5", "claude-sonnet-5-20260630", "claude-sonnet-5-6",
+    "claude-haiku-4-5-20251001", "claude-haiku-5-5", "us.anthropic.claude-opus-5-6",
+  ])("%s tem preço conferido", (id) => {
+    expect(ratesFor(id).estimated).toBeUndefined();
+  });
+
+  it.each([
+    "claude-opus-5-7", "claude-opus-6", "claude-haiku-6", "claude-sonnet-5-60",
+    "claude-opus-4-20250514", "claude-3-5-haiku-20241022", "sonnet", "gpt-alguma-coisa", null,
+  ])("%s é marcado como estimado", (id) => {
+    expect(ratesFor(id).estimated).toBe(true);
+  });
+
   it("modelo desconhecido → default Sonnet 4.x marcado unknown", () => {
     expect(ratesFor("gpt-alguma-coisa")).toMatchObject({
       input: 3,

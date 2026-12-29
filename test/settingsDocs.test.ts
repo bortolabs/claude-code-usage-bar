@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
+import { AI_PRESETS, DEFAULT_AI_MODEL } from "../src/aiPresets";
 
 /**
  * Trava a defasagem entre o manifesto e os READMEs.
  *
  * Contexto: até a v0.41.1 o `package.json` declarava 63 settings e os READMEs
  * documentavam 42 — features inteiras (copiloto, anomalias, metas, histórico)
- * existiam sem nenhuma menção. A checklist do CLAUDE.md ajuda, mas depende de
+ * existiam sem nenhuma menção. A checklist do AGENTS.md ajuda, mas depende de
  * alguém lembrar; este teste não. Quem adicionar um setting sem documentá-lo
  * quebra a CI no próprio PR.
  *
@@ -78,7 +79,7 @@ function collectedKeys(): string[] {
 }
 
 /**
- * Trava o par render↔coleta da aba Config (passos 3 e 4 da checklist do CLAUDE.md).
+ * Trava o par render↔coleta da aba Config (passos 3 e 4 da checklist do AGENTS.md).
  *
  * Contexto: os 5 settings do AI advice eram desenhados na aba Config mas não
  * entravam no `collectSettings` — o webview recebia `undefined` e mostrava campo
@@ -163,7 +164,7 @@ const NLS = [
 ];
 
 /**
- * Trava o passo 2 da checklist "adicionar um setting: 5 lugares" do CLAUDE.md.
+ * Trava o passo 2 da checklist "adicionar um setting: 5 lugares" do AGENTS.md.
  *
  * Contexto: `config.language.desc` sobreviveu nos 5 bundles depois que o idioma
  * deixou de ser setting do manifesto e virou `globalState` + as bandeiras da aba
@@ -286,5 +287,37 @@ describe("aba Config: opções dos selects", () => {
     // Os três acima passariam de graça com um objeto vazio.
     expect(Object.keys(schemaEnums()).length).toBeGreaterThan(5);
     expect(Object.keys(enumLabels()).length).toBeGreaterThan(5);
+  });
+});
+
+/**
+ * O nome do modelo vive em `src/aiPresets.ts`, mas os READMEs e as descrições dos settings
+ * o repetem em texto. Na 0.43.x o README sugeria dois modelos que já tinham saído do ar.
+ */
+describe("modelos do AI advice", () => {
+  const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
+  const presets = Object.entries(AI_PRESETS);
+
+  it.each(READMES)("%s traz endpoint e modelo de cada preset na mesma linha", (file) => {
+    const rows = read(file).split("\n").filter((l) => l.startsWith("| **"));
+    const missing = presets
+      .filter(([, p]) => {
+        const row = rows.find((r) => r.startsWith(`| **${p.label}**`) || r.startsWith(`| **Google ${p.label}**`));
+        return !row || !row.includes(p.endpoint) || !row.includes(p.model && `\`${p.model}\``);
+      })
+      .map(([id]) => id);
+    expect(missing).toEqual([]);
+  });
+
+  it("a descrição do setting cita o modelo padrão, nos READMEs e nos 5 idiomas", () => {
+    const nls = fs.readdirSync(ROOT).filter((f) => /^package\.nls.*\.json$/.test(f));
+    expect(nls).toHaveLength(5);
+    for (const f of nls) {
+      expect(JSON.parse(read(f))["config.aiAdviceModel.desc"], f).toContain(DEFAULT_AI_MODEL);
+    }
+    for (const f of READMES) {
+      const row = read(f).split("\n").find((l) => l.startsWith("| `claudeUsageBar.aiAdviceModel`"));
+      expect(row, f).toContain(DEFAULT_AI_MODEL);
+    }
   });
 });

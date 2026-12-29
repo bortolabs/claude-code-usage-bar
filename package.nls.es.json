@@ -88,7 +88,7 @@
   "cmd.checkUpdate.title": "Claude Usage: Buscar actualización ahora",
   "config.dashboardWindow.desc": "Ventana del panel de analítica (Hoy/Semana/Mes/Todo).",
   "config.aiAdviceEndpoint.desc": "Endpoint del AI advice (vacío = Anthropic /v1/messages).",
-  "config.aiAdviceModel.desc": "Modelo del AI advice (vacío = claude-opus-4-8).",
+  "config.aiAdviceModel.desc": "Modelo del AI advice (vacío = claude-opus-5-6).",
   "config.aiAdviceApiStyle.desc": "Estilo de API del AI advice: anthropic (/v1/messages) u openai (compatible).",
   "config.aiAdvicePromptWindowDays.desc": "AI advice: ventana (días) para muestrear tus prompts.",
   "config.aiAdviceMaxPrompts.desc": "AI advice: número máximo de prompts muestreados.",

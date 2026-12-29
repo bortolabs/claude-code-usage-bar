@@ -3,6 +3,7 @@ import {
   buildAuthHeaders,
   CancelledError,
   isCancellation,
+  outputLimit,
   pickRequestTimeoutMs,
   requiresApiKey,
 } from "../src/aiAdvice";
@@ -25,22 +26,44 @@ describe("pickRequestTimeoutMs", () => {
 
   it("IPv6 local conta como local — `URL.hostname` devolve com colchetes", () => {
     // new URL("http://[::1]:11434/").hostname === "[::1]", não "::1". Comparar com
-    // "::1" puro nunca casa, e o endpoint caía nos 2min do remoto.
+    // "::1" puro nunca casa, e o endpoint caía no timeout do remoto.
     expect(new URL("http://[::1]:11434/v1/chat/completions").hostname).toBe("[::1]");
     expect(t("http://[::1]:11434/v1/chat/completions")).toBe(600000);
     expect(t("http://[::1]/v1/chat/completions")).toBe(600000);
   });
 
-  it("endpoint remoto → 2min (lá, lentidão é falha e não geração)", () => {
-    expect(t("https://api.anthropic.com/v1/messages")).toBe(120000);
-    expect(t("https://api.openai.com/v1/chat/completions")).toBe(120000);
+  it("endpoint remoto → 5min (os modelos atuais pensam antes de responder)", () => {
+    expect(t("https://api.anthropic.com/v1/messages")).toBe(300000);
+    expect(t("https://api.openai.com/v1/chat/completions")).toBe(300000);
   });
 
   it("LLM em outra máquina da LAN conta como remoto (decisão, não descuido)", () => {
     // O timeout longo existe para geração na PRÓPRIA máquina. Um Ollama na LAN passa
-    // por rede e cai nos 2min; se um dia isso incomodar, vira setting — não regra implícita.
-    expect(t("http://192.168.1.50:11434/v1/chat/completions")).toBe(120000);
-    expect(t("http://meu-mac.local:11434/v1/chat/completions")).toBe(120000);
+    // por rede e cai nos 5min; se um dia isso incomodar, vira setting — não regra implícita.
+    expect(t("http://192.168.1.50:11434/v1/chat/completions")).toBe(300000);
+    expect(t("http://meu-mac.local:11434/v1/chat/completions")).toBe(300000);
+  });
+});
+
+/**
+ * O raciocínio conta no teto de saída, e a OpenAI recusa `max_tokens` nos modelos de
+ * raciocínio: errar aqui dá relatório vazio ou HTTP 400, e nenhum tipo pega.
+ */
+describe("outputLimit", () => {
+  const l = (u: string) => outputLimit(new URL(u));
+
+  it("OpenAI usa max_completion_tokens, e só ele", () => {
+    expect(l("https://api.openai.com/v1/chat/completions")).toEqual({ max_completion_tokens: 16000 });
+  });
+
+  it("Groq fica abaixo do limite de tokens por minuto", () => {
+    expect(l("https://api.groq.com/openai/v1/chat/completions")).toEqual({ max_tokens: 4096 });
+  });
+
+  it("os demais têm folga para o modelo pensar e ainda escrever", () => {
+    expect(l("https://api.anthropic.com/v1/messages")).toEqual({ max_tokens: 16000 });
+    expect(l("http://localhost:11434/v1/chat/completions")).toEqual({ max_tokens: 16000 });
+    expect(l("https://openrouter.ai/api/v1/chat/completions")).toEqual({ max_tokens: 16000 });
   });
 });
 
